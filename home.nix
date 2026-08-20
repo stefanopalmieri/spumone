@@ -171,6 +171,32 @@
   home.file.".xinitrc".source = ./startx/xinitrc;
 
   # ----------------------------------------------------------------
+  # Bluetooth (X61's Broadcom BCM2045B — Bluetooth 2.0 chip)
+  # ----------------------------------------------------------------
+  # blueman-applet.service is a systemd *user* service (Type=dbus) that
+  # blueman-manager DBus-activates. Under startx there's no display manager,
+  # so the user manager launches it with a clean environment (no DISPLAY) →
+  # GTK can't open a screen → the applet crashes and Bluetooth Manager
+  # appears to hang/crash. This drop-in hands it the same DISPLAY/XAUTHORITY
+  # that startx/lock-on-suspend.service uses.
+  xdg.configFile."systemd/user/blueman-applet.service.d/display-env.conf" = {
+    force = true;
+    text = ''
+      [Service]
+      Environment=DISPLAY=:0
+      Environment=XAUTHORITY=%h/.Xauthority
+    '';
+  };
+
+  # bt-pair helper: the BT 2.0 chip only keeps discovery alive while a
+  # bluetoothctl client stays connected, so scan + pair must happen in one
+  # persistent session. This script does that (see bluetooth/bt-pair.sh).
+  home.file.".local/bin/bt-pair" = {
+    source = ./bluetooth/bt-pair.sh;
+    executable = true;
+  };
+
+  # ----------------------------------------------------------------
   # Zsh configuration (default shell)
   # ----------------------------------------------------------------
   programs.zsh = {

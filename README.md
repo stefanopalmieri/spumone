@@ -248,6 +248,16 @@ run `just verify-i3` after your first i3 login. The commands live in the
 
 ## Orbital notes
 
+- **Bluetooth (X61's BT 2.0 chip)**: The Broadcom BCM2045B is a Bluetooth 2.0
+  controller. Two gotchas: (1) `blueman-applet.service` is a systemd *user*
+  service that DBus-activates with no DISPLAY under startx, so it crashes and
+  Bluetooth Manager appears to hang — fixed by the
+  `systemd/user/blueman-applet.service.d/display-env.conf` drop-in in home.nix.
+  (2) `bluetoothctl scan on` only keeps discovery alive while the client stays
+  connected; a one-shot `bluetoothctl scan on` exits instantly and discovery
+  stops before anything is found. Use `bt-pair` (declared in home.nix) which
+  does scan + pair + trust + connect in one persistent session. `blueman` +
+  `bluez` come from apt (`sudo apt install blueman bluez`).
 - **Pi**: Not in nixpkgs, so it's installed via an npm wrapper script at
   `~/.local/bin/pi`.
 - **No display manager**: boot lands at the tty1 getty login prompt (a
