@@ -297,6 +297,7 @@
     # installs use ~/.nix-profile/etc/profile.d/nix.sh. Handle both.
     # (bash gets this from .profile; zsh needs it explicitly)
     envExtra = ''
+      export PATH="$HOME/.local/bin:$PATH"
       if [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]; then
         . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
       elif [ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
