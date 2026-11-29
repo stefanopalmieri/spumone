@@ -12,6 +12,19 @@
   outputs = { self, nixpkgs, home-manager, ... }:
     let
       system = "x86_64-linux";
+
+      # RHash's ./configure probes the *build host's* compiler for -msse4 and
+      # then compiles the whole library with that flag, unguarded — binaries
+      # from the binary cache die with SIGILL (pinsrd in rhash_md5_process_block)
+      # on CPUs older than SSE4.1, e.g. this X61's Merom, and take cmake down
+      # with them at configure time. --disable-shani skips the -msse4 path
+      # entirely; costs a slower sha1, buys a build that runs everywhere.
+      sse41Fix = final: prev: {
+        rhash = prev.rhash.overrideAttrs (oa: {
+          configureFlags = (oa.configureFlags or []) ++ [ "--disable-shani" ];
+        });
+      };
+
       pkgs = nixpkgs.legacyPackages.${system};
 
       # Build a Home Manager configuration for a given username. The username
@@ -55,6 +68,7 @@
       # host files never need the flake inputs threaded through.
       nixosConfigurations.rehearsal = nixpkgs.lib.nixosSystem {
         inherit system;
+        overlays = [ sse41Fix ];
         modules = [
           ./nixos/rehearsal.nix
           home-manager.nixosModules.home-manager
@@ -66,6 +80,7 @@
       # from homeConfigurations.stefano-lenovo.
       nixosConfigurations.lenovo = nixpkgs.lib.nixosSystem {
         inherit system;
+        overlays = [ sse41Fix ];
         modules = [
           ./nixos/lenovo.nix
           home-manager.nixosModules.home-manager
@@ -76,6 +91,7 @@
       # very flake at /nixos-config via specialArgs.self.
       nixosConfigurations.installer = nixpkgs.lib.nixosSystem {
         inherit system;
+        overlays = [ sse41Fix ];
         specialArgs = { inherit self; };
         modules = [ ./nixos/installer.nix ];
       };
