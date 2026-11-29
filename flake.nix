@@ -49,6 +49,7 @@
           modules = [ ./home.nix ];
           extraSpecialArgs = { inherit username host; };
         };
+      nixpkgsOverlayModule = { nixpkgs.overlays = [ sse41Fix ]; };
     in {
       homeConfigurations.stefano     = mkHome "stefano" {};
       # ThinkPad X61 (1024x768): opts into the `lowres` trait, which appends
@@ -68,8 +69,8 @@
       # host files never need the flake inputs threaded through.
       nixosConfigurations.rehearsal = nixpkgs.lib.nixosSystem {
         inherit system;
-        overlays = [ sse41Fix ];
         modules = [
+          nixpkgsOverlayModule
           ./nixos/rehearsal.nix
           home-manager.nixosModules.home-manager
         ];
@@ -80,8 +81,8 @@
       # from homeConfigurations.stefano-lenovo.
       nixosConfigurations.lenovo = nixpkgs.lib.nixosSystem {
         inherit system;
-        overlays = [ sse41Fix ];
         modules = [
+          nixpkgsOverlayModule
           ./nixos/lenovo.nix
           home-manager.nixosModules.home-manager
         ];
@@ -91,9 +92,11 @@
       # very flake at /nixos-config via specialArgs.self.
       nixosConfigurations.installer = nixpkgs.lib.nixosSystem {
         inherit system;
-        overlays = [ sse41Fix ];
         specialArgs = { inherit self; };
-        modules = [ ./nixos/installer.nix ];
+        modules = [
+          nixpkgsOverlayModule
+          ./nixos/installer.nix
+        ];
       };
     };
 }
